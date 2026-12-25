@@ -1,0 +1,25 @@
+{
+  "selected_before_test": "LINEAR",
+  "best_one_month": "MA5",
+  "recommended_3_to_6_months": "SES",
+  "winners": [
+    {
+      "horizon": 1,
+      "model": "MA5",
+      "RMSE": 9.85148418142,
+      "MAE": 7.54813750913
+    },
+    {
+      "horizon": 3,
+      "model": "SES",
+      "RMSE": 11.124017782,
+      "MAE": 9.39058271561
+    },
+    {
+      "horizon": 6,
+      "model": "SES",
+      "RMSE": 11.3259129842,
+      "MAE": 9.06185531614
+    }
+  ]
+}

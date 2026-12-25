@@ -1,0 +1,11 @@
+﻿section,requirement,evidence
+2.1,"Официальные исходные CSV, единый массив, даты и контрольные суммы",2-1-istochniki-i-kontrolnye-summy.csv
+2.1,"Пропуски, дубли, OHLCV, аномалии, торговые перерывы",2-1-proverka-dannyh.json
+2.1,"Исходный ряд, месячный показатель и описательная статистика",2-1-vyvody.md
+2.2,"САП, простое/взвешенное MA, чётное и нечётное центрирование",2-2-sglazhennye-ryady-i-sostoyaniya.csv
+2.2,"Линейный тренд, SES, Хольт, Хольт—Уинтерс",2-2-koefficienty-modeley.csv
+2.2,"Подбор параметров на обучении, сезонность и чувствительность",2-2-podbor-parametrov.csv
+2.3,"Разделение 80/20, ретроспективные прогнозы каждого метода",2-3-test-iz-fiksirovannoy-tochki.csv
+2.3,"Обновление по времени, горизонты 1/3/6, MAE/RMSE/MAPE/R²",2-3-metriki-vseh-prognozov.csv
+2.3,"Прогноз будущих 6 месяцев, графики каждого метода",2-3-prognoz-na-6-mesyacev.csv
+2.4,"Сводная таблица, пять вопросов и рекомендации",2-4-vyvody-i-otvety-na-voprosy.md
