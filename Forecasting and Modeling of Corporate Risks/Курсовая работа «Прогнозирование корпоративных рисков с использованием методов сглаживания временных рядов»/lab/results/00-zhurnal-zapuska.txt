@@ -1,0 +1,28 @@
+SBER · расчёт практической части 2.1–2.4
+2.1: 3577 свечей → 165 месяцев; train=132, test=33
+2.2: 11 методов; 87 вариантов; выбор на внутренней проверке: LINEAR
+2.3: 1012 проверочных прогнозов с обновлением; 66 будущих значений
+2.4: рекомендация на 1 месяц MA5, на 3–6 месяцев SES
+test_bad_input_is_rejected (test_calculations.FormulaTests.test_bad_input_is_rejected) ... ok
+test_even_centering_uses_correct_date (test_calculations.FormulaTests.test_even_centering_uses_correct_date) ... ok
+test_holt_matches_statsmodels_with_same_initial_state (test_calculations.FormulaTests.test_holt_matches_statsmodels_with_same_initial_state) ... ok
+test_holt_winters_manual_example_and_repeated_season (test_calculations.FormulaTests.test_holt_winters_manual_example_and_repeated_season) ... ok
+test_holt_winters_recovers_pure_seasonality (test_calculations.FormulaTests.test_holt_winters_recovers_pure_seasonality) ... ok
+test_linear_regression_recovers_known_line (test_calculations.FormulaTests.test_linear_regression_recovers_known_line) ... ok
+test_metrics_known_values_and_zero_mape_guard (test_calculations.FormulaTests.test_metrics_known_values_and_zero_mape_guard) ... ok
+test_odd_centering (test_calculations.FormulaTests.test_odd_centering) ... ok
+test_recursive_average_never_uses_future_actuals (test_calculations.FormulaTests.test_recursive_average_never_uses_future_actuals) ... ok
+test_sap_signed_increment_and_endpoint (test_calculations.FormulaTests.test_sap_signed_increment_and_endpoint) ... ok
+test_ses_matches_statsmodels (test_calculations.FormulaTests.test_ses_matches_statsmodels) ... ok
+test_weighted_average_gives_newest_value_largest_weight (test_calculations.FormulaTests.test_weighted_average_gives_newest_value_largest_weight) ... ok
+test_all_models_have_identical_target_dates_for_each_horizon (test_results.ResultTests.test_all_models_have_identical_target_dates_for_each_horizon) ... ok
+test_metrics_are_computed_from_test_predictions (test_results.ResultTests.test_metrics_are_computed_from_test_predictions) ... ok
+test_original_row_count_and_return_reconciliation (test_results.ResultTests.test_original_row_count_and_return_reconciliation) ... ok
+test_saved_predictions_equal_fits_on_past_only (test_results.ResultTests.test_saved_predictions_equal_fits_on_past_only) ... ok
+test_volatility_against_independent_scalar_calculation (test_results.ResultTests.test_volatility_against_independent_scalar_calculation) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.153s
+
+OK
+Готово. Галерея: results/index.html; таблицы и выводы: results/2-1…2-4.
