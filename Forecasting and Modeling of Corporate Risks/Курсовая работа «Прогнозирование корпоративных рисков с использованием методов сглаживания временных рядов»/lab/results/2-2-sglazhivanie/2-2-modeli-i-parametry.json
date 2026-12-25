@@ -1,0 +1,151 @@
+{
+  "config": {
+    "start_date": "2013-01-01",
+    "end_date": "2026-09-30",
+    "annualization": 252,
+    "train_fraction": 0.8,
+    "validation_months": 24,
+    "forecast_months": 6,
+    "evaluation_horizons": [
+      1,
+      3,
+      6
+    ],
+    "ma_windows": [
+      3,
+      4,
+      5,
+      7
+    ],
+    "seasonal_period": 12,
+    "outlier_robust_z": 6.0
+  },
+  "data_sha256": "6abdd2693ca80cecbed6ff5d3b28fbb92c5e25d86a0d5a79dc5a509295aeab14",
+  "selected_on_validation": "LINEAR",
+  "models": [
+    {
+      "id": "SAP",
+      "name": "Средний абсолютный прирост",
+      "kind": "sap",
+      "params": {},
+      "validation_RMSE": 42.22998106566632,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "MA3",
+      "name": "Скользящее среднее MA(3)",
+      "kind": "ma",
+      "window": 3,
+      "params": {
+        "window": 3
+      },
+      "validation_RMSE": 34.32680388251729,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "MA4",
+      "name": "Скользящее среднее MA(4)",
+      "kind": "ma",
+      "window": 4,
+      "params": {
+        "window": 4
+      },
+      "validation_RMSE": 33.27252096297593,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "MA5",
+      "name": "Скользящее среднее MA(5)",
+      "kind": "ma",
+      "window": 5,
+      "params": {
+        "window": 5
+      },
+      "validation_RMSE": 32.52839888166785,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "MA7",
+      "name": "Скользящее среднее MA(7)",
+      "kind": "ma",
+      "window": 7,
+      "params": {
+        "window": 7
+      },
+      "validation_RMSE": 31.357314056059717,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "WMA3",
+      "name": "Взвешенное среднее WMA(3)",
+      "kind": "wma",
+      "window": 3,
+      "params": {
+        "window": 3
+      },
+      "validation_RMSE": 34.51824030698525,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "LINEAR",
+      "name": "Линейный тренд",
+      "kind": "linear",
+      "params": {},
+      "validation_RMSE": 27.147765272511037,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "SES",
+      "name": "Экспоненциальное сглаживание",
+      "kind": "ses",
+      "params": {
+        "alpha": 0.1
+      },
+      "validation_RMSE": 27.823229075120707,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "HOLT",
+      "name": "Модель Хольта",
+      "kind": "holt",
+      "params": {
+        "alpha": 0.1,
+        "beta": 0.1
+      },
+      "validation_RMSE": 34.450320090045864,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    },
+    {
+      "id": "HW",
+      "name": "Хольт—Уинтерс (аддитивная)",
+      "kind": "hw",
+      "params": {
+        "alpha": 0.1,
+        "beta": 0.1,
+        "gamma": 0.1,
+        "period": 12
+      },
+      "validation_RMSE": 34.687699276571685,
+      "validation_negative_predictions": 0,
+      "experimental": true
+    },
+    {
+      "id": "NAIVE",
+      "name": "Наивный прогноз (эталон)",
+      "kind": "naive",
+      "params": {},
+      "validation_RMSE": 40.95454825024994,
+      "validation_negative_predictions": 0,
+      "experimental": false
+    }
+  ]
+}
