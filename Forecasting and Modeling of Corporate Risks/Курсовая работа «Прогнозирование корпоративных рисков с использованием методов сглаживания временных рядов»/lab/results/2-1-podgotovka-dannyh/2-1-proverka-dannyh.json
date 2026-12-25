@@ -1,0 +1,21 @@
+{
+  "input_files": 14,
+  "raw_rows": 3577,
+  "daily_rows": 3577,
+  "valid_returns": 3576,
+  "outside_requested_period": 0,
+  "duplicates_removed": 0,
+  "missing_numeric_or_date": 0,
+  "invalid_ohlcv": 0,
+  "months": 165,
+  "train_months": 132,
+  "test_months": 33,
+  "first_date": "2013-01-08",
+  "last_date": "2026-09-30",
+  "test_start": "2024-01-01",
+  "flagged_return_outliers_retained": 21,
+  "weekend_candles": 131,
+  "annualization": 252,
+  "complete_calendar_months": true,
+  "official_trading_calendar_verified": false
+}
