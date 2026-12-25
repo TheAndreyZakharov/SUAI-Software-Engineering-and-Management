@@ -1,0 +1,318 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SBER · практическая часть курсовой работы</title><style>
+body{font:16px/1.55 system-ui,sans-serif;color:#243444;background:#f4f7fa;margin:0}main{max-width:1180px;margin:auto;padding:40px 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px}a{color:#126c79}section,header{background:white;padding:26px;border-radius:14px;margin-bottom:24px}.cards{display:flex;gap:18px;flex-wrap:wrap}.card{background:#e9f3f3;padding:15px 22px;border-radius:10px}.card strong{font-size:25px;display:block}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 12px;border-bottom:1px solid #e5eaf0;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#e9f3f3}.gallery{display:grid;grid-template-columns:1fr;gap:15px}figure{margin:10px 0}img{width:100%;height:auto;border:1px solid #edf0f3;border-radius:8px}figcaption{font-size:12px;color:#627382}summary{cursor:pointer;padding:12px 0;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fb;padding:20px;font:14px/1.65 system-ui,sans-serif}footer{font-size:13px;color:#627382}
+</style><main><header><p>SBER · МОСКОВСКАЯ БИРЖА · PYTHON</p><h1>Прогнозирование рыночного риска акций Сбербанка</h1>
+<p>Месячная волатильность по дневным ценам закрытия. 01.2013 — 09.2026.</p>
+<div class="cards"><div class="card"><strong>165</strong>месяцев</div><div class="card"><strong>132 / 33</strong>обучение / тест</div><div class="card"><strong>11</strong>методов и вариантов</div></div>
+<p>MAE и RMSE — процентные пункты волатильности. MAPE — относительная ошибка в процентах. Ниже сравнение одношаговых прогнозов; результаты горизонтов 3 и 6 месяцев находятся в разделе 2.4.</p><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>MAE</th>
+      <th>RMSE</th>
+      <th>MAPE</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>MA5</td>
+      <td>7.548</td>
+      <td>9.851</td>
+      <td>43.702</td>
+    </tr>
+    <tr>
+      <td>MA3</td>
+      <td>7.546</td>
+      <td>9.868</td>
+      <td>41.211</td>
+    </tr>
+    <tr>
+      <td>MA4</td>
+      <td>7.275</td>
+      <td>9.887</td>
+      <td>41.110</td>
+    </tr>
+    <tr>
+      <td>WMA3</td>
+      <td>7.570</td>
+      <td>9.957</td>
+      <td>41.246</td>
+    </tr>
+    <tr>
+      <td>MA7</td>
+      <td>8.187</td>
+      <td>10.401</td>
+      <td>49.244</td>
+    </tr>
+    <tr>
+      <td>SES</td>
+      <td>9.096</td>
+      <td>10.771</td>
+      <td>64.871</td>
+    </tr>
+    <tr>
+      <td>NAIVE</td>
+      <td>9.043</td>
+      <td>11.575</td>
+      <td>49.093</td>
+    </tr>
+    <tr>
+      <td>SAP</td>
+      <td>9.066</td>
+      <td>11.615</td>
+      <td>49.166</td>
+    </tr>
+    <tr>
+      <td>HOLT</td>
+      <td>9.383</td>
+      <td>12.274</td>
+      <td>50.409</td>
+    </tr>
+    <tr>
+      <td>LINEAR</td>
+      <td>12.389</td>
+      <td>14.134</td>
+      <td>100.277</td>
+    </tr>
+    <tr>
+      <td>HW</td>
+      <td>11.877</td>
+      <td>14.588</td>
+      <td>69.187</td>
+    </tr>
+  </tbody>
+</table><p>Кандидат для горизонта 3–6 месяцев по результатам тестового сравнения: <strong>SES</strong>. Тестовая точность после выбора модели не является новой независимой проверкой.</p></header><section><h2>2-1-podgotovka-dannyh</h2><details><summary>Расчётные выводы и пояснения</summary><pre># 2.1 Выбор и подготовка данных
+
+Объект: обыкновенные акции SBER. Источник: предоставленные пользователем CSV из ISS Московской биржи.
+В самих свечных CSV нет кода инструмента: принадлежность SBER принята по ссылкам загрузки, а не доказана содержимым файлов.
+Файлы сохранены без изменения байтов; URL и SHA-256 находятся в таблице источников.
+
+Объединено 14 файлов, 3577 дневных свечей за 2013-01-08 — 2026-09-30.
+Получено 3576 доходностей и 165 месяцев (январь 2013 — сентябрь 2026).
+Обучение: 132 месяцев; тест: 33 месяцев с 2024-01-01.
+Удалено совпадающих дублей: 0; пропусков в числовых полях: 0.
+Все OHLCV удовлетворяют проверкам положительных цен, неотрицательных оборотов и границ свечи.
+Проверена непрерывность календарных месяцев. Полнота каждого торгового дня не подтверждена независимым биржевым календарём.
+
+## Показатель
+
+`r_d = ln(C_d / C_(d-1))`.
+`Y_m = 100 * sqrt(252 / N_m * sum(r_d**2))`.
+C — нескорректированная цена закрытия, r — логарифмическая доходность в долях,
+N_m — число наблюдаемых доходностей в месяце. Y — годовая шкала ценовой волатильности, выраженная в процентах.
+Это корень из среднего квадрата доходности, а не выборочное стандартное отклонение и не внутридневная реализованная волатильность.
+Цена не скорректирована на дивиденды и корпоративные действия: показатель включает изменения цены при таких событиях.
+Он не равен волатильности полной доходности акционера и не измеряет кредитный или операционный риск банка.
+
+## Решения при обработке
+
+- Первая доходность не определена, так как нет цены последней сессии декабря 2012 года. В январе 2013 используется на одну доходность меньше, чем свечей.
+- Не заполняем календарные промежутки фиктивными ценами и не удаляем месяцы.
+- 21 доходностей отмечены робастным z-критерием (модуль больше 6.0). Это кандидаты для проверки, а не доказанные ошибки. Все сохранены; автоматическое удаление занизило бы риск.
+- В марте 2022 года шесть свечей. Между 25 февраля и 24 марта — длительный перерыв; доходность через него многодневная. Оценка месяца ограничена малым числом наблюдений и отсутствием торгов внутри перерыва.
+- В исходных файлах 131 свечей с субботней или воскресной датой. Их не считаем ошибками: с марта 2025 на MOEX действуют регулярные торги выходного дня.
+- Коэффициент 252 фиксирует единую условную шкалу. При изменении количества сессий это не точная календарная годовая волатильность. В таблице и графике сохранены альтернативы: будние даты (с пересчётом доходностей) и календарная шкала sqrt(12 * sum(r²)). Основные модели используют один заранее выбранный ряд Y_m.
+- Фактические кризисные изменения не сглаживаются на этапе подготовки. Все методы получают одинаковые данные.
+
+## Описательная статистика
+
+| sample | count | mean | std | min | 25% | 50% | 75% | max |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| test | 33.000 | 19.010 | 10.053 | 6.703 | 11.458 | 17.190 | 23.695 | 49.124 |
+| train | 132.000 | 30.762 | 20.548 | 10.196 | 20.955 | 27.008 | 33.052 | 196.840 |
+
+Различия средних и максимумов между обучением и тестом описывают смену наблюдаемого режима, но не доказывают причин событий.
+Котировки показывают ценовой риск акции, а не вероятность дефолта Сбербанка.
+
+## Первичные источники
+
+- ISS MOEX: https://www.moex.com/a8531
+- О возобновлении торгов 24.03.2022: https://www.moex.com/n45532?nt=101
+- О запуске торгов выходного дня 01.03.2025: https://www.moex.com/n77931
+
+Исходный архив не скачивается программой. Все расчёты выполняются локально по сохранённым CSV.
+</pre></details><details><summary>Таблицы и файлы раздела</summary><ul><li><a href="2-1-podgotovka-dannyh/2-1-anomalnye-dohodnosti.csv">2-1-anomalnye-dohodnosti.csv</a></li><li><a href="2-1-podgotovka-dannyh/2-1-dlinnye-pereryvy.csv">2-1-dlinnye-pereryvy.csv</a></li><li><a href="2-1-podgotovka-dannyh/2-1-dublikaty.csv">2-1-dublikaty.csv</a></li><li><a href="2-1-podgotovka-dannyh/2-1-godovaya-svodka.csv">2-1-godovaya-svodka.csv</a></li><li><a href="2-1-podgotovka-dannyh/2-1-istochniki-i-kontrolnye-summy.csv">2-1-istochniki-i-kontrolnye-summy.csv</a></li><li><a href="2-1-podgotovka-dannyh/2-1-nekorrektnye-stroki.csv">2-1-nekorrektnye-stroki.csv</a></li><li><a href="2-1-podgotovka-dannyh/2-1-opisatelnaya-statistika.csv">2-1-opisatelnaya-statistika.csv</a></li><li><a href="2-1-podgotovka-dannyh/2-1-proverka-dannyh.json">2-1-proverka-dannyh.json</a></li><li><a href="2-1-podgotovka-dannyh/2-1-vyvody.md">2-1-vyvody.md</a></li></ul></details><div class="gallery"><figure><a href="2-1-podgotovka-dannyh/2-1-01-cena-i-oborot.png"><img loading="lazy" src="2-1-podgotovka-dannyh/2-1-01-cena-i-oborot.png" alt="2 1 01 cena i oborot"></a><figcaption>2-1-01-cena-i-oborot · <a href="2-1-podgotovka-dannyh/2-1-01-cena-i-oborot.svg">SVG</a></figcaption></figure><figure><a href="2-1-podgotovka-dannyh/2-1-02-dnevnye-dohodnosti.png"><img loading="lazy" src="2-1-podgotovka-dannyh/2-1-02-dnevnye-dohodnosti.png" alt="2 1 02 dnevnye dohodnosti"></a><figcaption>2-1-02-dnevnye-dohodnosti · <a href="2-1-podgotovka-dannyh/2-1-02-dnevnye-dohodnosti.svg">SVG</a></figcaption></figure><figure><a href="2-1-podgotovka-dannyh/2-1-03-mesyachnaya-volatilnost.png"><img loading="lazy" src="2-1-podgotovka-dannyh/2-1-03-mesyachnaya-volatilnost.png" alt="2 1 03 mesyachnaya volatilnost"></a><figcaption>2-1-03-mesyachnaya-volatilnost · <a href="2-1-podgotovka-dannyh/2-1-03-mesyachnaya-volatilnost.svg">SVG</a></figcaption></figure><figure><a href="2-1-podgotovka-dannyh/2-1-04-polnota-po-mesyacam.png"><img loading="lazy" src="2-1-podgotovka-dannyh/2-1-04-polnota-po-mesyacam.png" alt="2 1 04 polnota po mesyacam"></a><figcaption>2-1-04-polnota-po-mesyacam · <a href="2-1-podgotovka-dannyh/2-1-04-polnota-po-mesyacam.svg">SVG</a></figcaption></figure><figure><a href="2-1-podgotovka-dannyh/2-1-05-chuvstvitelnost-k-kalendaryu.png"><img loading="lazy" src="2-1-podgotovka-dannyh/2-1-05-chuvstvitelnost-k-kalendaryu.png" alt="2 1 05 chuvstvitelnost k kalendaryu"></a><figcaption>2-1-05-chuvstvitelnost-k-kalendaryu · <a href="2-1-podgotovka-dannyh/2-1-05-chuvstvitelnost-k-kalendaryu.svg">SVG</a></figcaption></figure></div></section><section><h2>2-2-sglazhivanie</h2><details><summary>Расчётные выводы и пояснения</summary><pre># 2.2 Реализация методов сглаживания
+
+Реализованы САП, MA(3), MA(4), MA(5), MA(7), WMA(3), линейный тренд, простое экспоненциальное сглаживание, Хольт и аддитивная модель Хольта—Уинтерса.
+Дополнительно рассчитан наивный прогноз как контрольный ориентир.
+
+WMA(3) назначает окну от старого к новому веса 1, 2, 3. Для MA(4) центрированное среднее использует веса [1,2,2,2,1]/8, привязанные к центральному из пяти месяцев.
+Центрированные значения предназначены только для описательного сглаживания. В прогнозе используются последние известные наблюдения; края центрированных рядов оставлены пустыми.
+САП строит линию между первым и последним значениями, линейный тренд оценивается методом наименьших квадратов.
+Для SES начальный уровень равен первому наблюдению. Для Хольта исходный тренд равен разности первых двух значений.
+Хольт—Уинтерс инициализируется по первым двум годам: средний уровень второго года, разность средних годов / 12 и средние сезонные отклонения.
+Первые 23 значения сглаженного ряда HW не определены; это начальный участок модели, а не пропуски исходных котировок.
+
+## Подбор параметров
+
+Основная обучающая часть — 132 месяцев. Её последние 24 месяцев служат внутренней проверкой.
+В каждой точке используются только предшествующие наблюдения. Критерий — корень из среднего MSE на горизонтах 1, 3 и 6 месяцев с равным весом каждого горизонта.
+Проверены α = 0.1…0.9 для SES; α, β ∈ {0.1,0.3,0.5,0.7,0.9} для Хольта;
+для HW α ∈ {0.1,0.3,0.5,0.7,0.9}, β, γ ∈ {0.1,0.3,0.5}. Это лучший вариант внутри объявленной сетки, не утверждение о глобальном оптимуме.
+При наличии отрицательных прогнозов предпочтение отдаётся допустимым параметрам. Сам исходный результат не обрезается по нулю.
+
+| model | name | params | validation_RMSE | experimental |
+| --- | --- | --- | --- | --- |
+| LINEAR | Линейный тренд | {} | 27.148 | False |
+| SES | Экспоненциальное сглаживание | {&quot;alpha&quot;: 0.1} | 27.823 | False |
+| MA7 | Скользящее среднее MA(7) | {&quot;window&quot;: 7} | 31.357 | False |
+| MA5 | Скользящее среднее MA(5) | {&quot;window&quot;: 5} | 32.528 | False |
+| MA4 | Скользящее среднее MA(4) | {&quot;window&quot;: 4} | 33.273 | False |
+| MA3 | Скользящее среднее MA(3) | {&quot;window&quot;: 3} | 34.327 | False |
+| HOLT | Модель Хольта | {&quot;alpha&quot;: 0.1, &quot;beta&quot;: 0.1} | 34.450 | False |
+| WMA3 | Взвешенное среднее WMA(3) | {&quot;window&quot;: 3} | 34.518 | False |
+| HW | Хольт—Уинтерс (аддитивная) | {&quot;alpha&quot;: 0.1, &quot;beta&quot;: 0.1, &quot;gamma&quot;: 0.1, &quot;period&quot;: 12} | 34.688 | True |
+| NAIVE | Наивный прогноз (эталон) | {} | 40.955 | False |
+| SAP | Средний абсолютный прирост | {} | 42.230 | False |
+
+Для итогового прикладного прогноза до просмотра тестовых ошибок выбран LINEAR — лучший по внутренней проверке среди основных несезонных методов.
+Наивный прогноз остаётся эталоном. HW включён как исследовательский вариант: устойчивая календарная сезонность заранее не установлена.
+
+## Характер ряда
+
+Описательная сила сезонности по робастному STL: 0.0054. ACF(1) = 0.3852, ACF(12) = -0.0862.
+STL по определению выделяет сезонную компоненту; само её наличие на графике не доказывает сезонность.
+Боксплоты календарных месяцев и ACF используются совместно с качеством сезонной модели на проверке.
+Полный ряд сглажен для иллюстрации. Это описательный расчёт с уже известными данными, его нельзя выдавать за ретроспективный прогноз.
+Оценки прогностической точности рассчитываются отдельно в пункте 2.3.
+</pre></details><details><summary>Таблицы и файлы раздела</summary><ul><li><a href="2-2-sglazhivanie/2-2-avtokorrelyaciya.csv">2-2-avtokorrelyaciya.csv</a></li><li><a href="2-2-sglazhivanie/2-2-centrirovannye-srednie.csv">2-2-centrirovannye-srednie.csv</a></li><li><a href="2-2-sglazhivanie/2-2-diagnostika-sezonnosti.json">2-2-diagnostika-sezonnosti.json</a></li><li><a href="2-2-sglazhivanie/2-2-koefficienty-modeley.csv">2-2-koefficienty-modeley.csv</a></li><li><a href="2-2-sglazhivanie/2-2-komponenty-STL.csv">2-2-komponenty-STL.csv</a></li><li><a href="2-2-sglazhivanie/2-2-modeli-i-parametry.json">2-2-modeli-i-parametry.json</a></li><li><a href="2-2-sglazhivanie/2-2-podbor-parametrov.csv">2-2-podbor-parametrov.csv</a></li><li><a href="2-2-sglazhivanie/2-2-sglazhennye-ryady-i-sostoyaniya.csv">2-2-sglazhennye-ryady-i-sostoyaniya.csv</a></li><li><a href="2-2-sglazhivanie/2-2-sostoyaniya-na-obuchenii.csv">2-2-sostoyaniya-na-obuchenii.csv</a></li><li><a href="2-2-sglazhivanie/2-2-vybrannye-parametry.csv">2-2-vybrannye-parametry.csv</a></li><li><a href="2-2-sglazhivanie/2-2-vyvody.md">2-2-vyvody.md</a></li></ul></details><div class="gallery"><figure><a href="2-2-sglazhivanie/2-2-01-prirost-i-trend.png"><img loading="lazy" src="2-2-sglazhivanie/2-2-01-prirost-i-trend.png" alt="2 2 01 prirost i trend"></a><figcaption>2-2-01-prirost-i-trend · <a href="2-2-sglazhivanie/2-2-01-prirost-i-trend.svg">SVG</a></figcaption></figure><figure><a href="2-2-sglazhivanie/2-2-02-skolzyashchie-srednie.png"><img loading="lazy" src="2-2-sglazhivanie/2-2-02-skolzyashchie-srednie.png" alt="2 2 02 skolzyashchie srednie"></a><figcaption>2-2-02-skolzyashchie-srednie · <a href="2-2-sglazhivanie/2-2-02-skolzyashchie-srednie.svg">SVG</a></figcaption></figure><figure><a href="2-2-sglazhivanie/2-2-03-eksponencialnye-modeli.png"><img loading="lazy" src="2-2-sglazhivanie/2-2-03-eksponencialnye-modeli.png" alt="2 2 03 eksponencialnye modeli"></a><figcaption>2-2-03-eksponencialnye-modeli · <a href="2-2-sglazhivanie/2-2-03-eksponencialnye-modeli.svg">SVG</a></figcaption></figure><figure><a href="2-2-sglazhivanie/2-2-04-centrirovanie-nechetnoe-i-chetnoe.png"><img loading="lazy" src="2-2-sglazhivanie/2-2-04-centrirovanie-nechetnoe-i-chetnoe.png" alt="2 2 04 centrirovanie nechetnoe i chetnoe"></a><figcaption>2-2-04-centrirovanie-nechetnoe-i-chetnoe · <a href="2-2-sglazhivanie/2-2-04-centrirovanie-nechetnoe-i-chetnoe.svg">SVG</a></figcaption></figure><figure><a href="2-2-sglazhivanie/2-2-05-chuvstvitelnost-parametrov.png"><img loading="lazy" src="2-2-sglazhivanie/2-2-05-chuvstvitelnost-parametrov.png" alt="2 2 05 chuvstvitelnost parametrov"></a><figcaption>2-2-05-chuvstvitelnost-parametrov · <a href="2-2-sglazhivanie/2-2-05-chuvstvitelnost-parametrov.svg">SVG</a></figcaption></figure><figure><a href="2-2-sglazhivanie/2-2-06-razlozhenie-ryada.png"><img loading="lazy" src="2-2-sglazhivanie/2-2-06-razlozhenie-ryada.png" alt="2 2 06 razlozhenie ryada"></a><figcaption>2-2-06-razlozhenie-ryada · <a href="2-2-sglazhivanie/2-2-06-razlozhenie-ryada.svg">SVG</a></figcaption></figure><figure><a href="2-2-sglazhivanie/2-2-07-sezonnost-i-avtokorrelyaciya.png"><img loading="lazy" src="2-2-sglazhivanie/2-2-07-sezonnost-i-avtokorrelyaciya.png" alt="2 2 07 sezonnost i avtokorrelyaciya"></a><figcaption>2-2-07-sezonnost-i-avtokorrelyaciya · <a href="2-2-sglazhivanie/2-2-07-sezonnost-i-avtokorrelyaciya.svg">SVG</a></figcaption></figure></div></section><section><h2>2-3-prognozirovanie</h2><details><summary>Расчётные выводы и пояснения</summary><pre># 2.3 Прогнозирование корпоративного рыночного риска
+
+Обучение — первые 132 месяцев (80%), тест — последние 33 месяца (20%).
+Параметры зафиксированы по внутренней проверке из пункта 2.2 и не подбираются заново по тестовым ошибкам.
+
+## Два режима ретроспективного прогноза
+
+1. Фиксированная точка: модель обучается один раз на первых 132 месяцах и прогнозирует весь тест.
+   MA и WMA используют собственные прогнозы внутри будущего окна. Метрики приведены для первых 3, первых 6 и всех 33 месяцев.
+   Горизонт 33 месяцев длиннее прикладных 3–6 месяцев, поэтому его ошибки нельзя напрямую сопоставлять с одношаговыми.
+2. Последовательное обновление: после фактического окончания каждого месяца история расширяется.
+   Из каждой доступной точки отдельно прогнозируются горизонты 1, 3 и 6 месяцев. Внутри одного многопериодного прогноза будущие факты недоступны.
+   На горизонте 1 оцениваются 33 точки, на 3 — 31, на 6 — 28. Для одного горизонта все методы сравниваются на одинаковых датах.
+   Ошибки соседних многопериодных прогнозов могут быть зависимы; результаты описательные, статистическая значимость различий не заявляется.
+
+MAE и RMSE выражены в процентных пунктах годовой волатильности; MAPE — в процентах относительной ошибки.
+R² на тесте сравнивает прогноз со средним фактического тестового ряда и может быть отрицательным. Это не показатель причинной связи.
+Сглаженный полный ряд из 2.2 не используется вместо независимых тестовых прогнозов.
+Отрицательные прогнозы математических моделей сохранены и отмечены: для волатильности они не имеют предметного смысла, обрезание скрыло бы недостаток метода.
+
+## Итоговый прогноз
+
+Метод, заранее выбранный на внутренней проверке: **LINEAR**.
+После оценки точности его состояния пересчитаны по всем 165 месяцам. Параметры сглаживания сохранены.
+Прогнозный период: 10.2026 — 03.2027.
+Последнее наблюдение: 17.1902% годовых. Условные исторические ориентиры обучения: Q75=33.0520%, Q90=42.9854%.
+
+| target | forecast | change_from_last_pp | relative_risk_zone |
+| --- | --- | --- | --- |
+| 2026-10-01 00:00:00 | 24.510 | 7.320 | ниже 75-го процентиля обучения |
+| 2026-11-01 00:00:00 | 24.463 | 7.273 | ниже 75-го процентиля обучения |
+| 2026-12-01 00:00:00 | 24.416 | 7.226 | ниже 75-го процентиля обучения |
+| 2027-01-01 00:00:00 | 24.369 | 7.179 | ниже 75-го процентиля обучения |
+| 2027-02-01 00:00:00 | 24.322 | 7.132 | ниже 75-го процентиля обучения |
+| 2027-03-01 00:00:00 | 24.275 | 7.085 | ниже 75-го процентиля обучения |
+
+Зоны отражают положение относительно исторического распределения обучения и не являются регуляторными нормативами или вероятностями убытка.
+Рост прогноза относительно последнего факта означает ожидаемое увеличение амплитуды изменений цены, но не её направление.
+При высоком уровне уместно рассмотреть сценарии более сильных ценовых колебаний и лимиты рыночного риска; решение требует данных о конкретном портфеле.
+Точечные прогнозы не дают вероятности кризиса и не являются прогнозами дефолта банка. Интервалы неопределённости данной работой не оценивались.
+
+Метрики выбранного метода при обновлении истории:
+
+| horizon | n | MAE | RMSE | MAPE | R2 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 33 | 12.389 | 14.134 | 100.277 | -1.038 |
+| 3 | 31 | 12.228 | 14.004 | 97.817 | -0.955 |
+| 6 | 28 | 11.945 | 13.727 | 95.446 | -0.795 |
+</pre></details><details><summary>Таблицы и файлы раздела</summary><ul><li><a href="2-3-prognozirovanie/2-3-interpretaciya-vybrannogo-prognoza.csv">2-3-interpretaciya-vybrannogo-prognoza.csv</a></li><li><a href="2-3-prognozirovanie/2-3-koefficienty-posle-polnogo-obucheniya.csv">2-3-koefficienty-posle-polnogo-obucheniya.csv</a></li><li><a href="2-3-prognozirovanie/2-3-metriki-vseh-prognozov.csv">2-3-metriki-vseh-prognozov.csv</a></li><li><a href="2-3-prognozirovanie/2-3-prognoz-na-6-mesyacev.csv">2-3-prognoz-na-6-mesyacev.csv</a></li><li><a href="2-3-prognozirovanie/2-3-protokol.json">2-3-protokol.json</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-HOLT.csv">2-3-raschety-HOLT.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-HW.csv">2-3-raschety-HW.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-LINEAR.csv">2-3-raschety-LINEAR.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-MA3.csv">2-3-raschety-MA3.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-MA4.csv">2-3-raschety-MA4.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-MA5.csv">2-3-raschety-MA5.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-MA7.csv">2-3-raschety-MA7.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-NAIVE.csv">2-3-raschety-NAIVE.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-SAP.csv">2-3-raschety-SAP.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-SES.csv">2-3-raschety-SES.csv</a></li><li><a href="2-3-prognozirovanie/2-3-raschety-WMA3.csv">2-3-raschety-WMA3.csv</a></li><li><a href="2-3-prognozirovanie/2-3-test-iz-fiksirovannoy-tochki.csv">2-3-test-iz-fiksirovannoy-tochki.csv</a></li><li><a href="2-3-prognozirovanie/2-3-test-s-obnovleniem.csv">2-3-test-s-obnovleniem.csv</a></li><li><a href="2-3-prognozirovanie/2-3-vyvody.md">2-3-vyvody.md</a></li></ul></details><div class="gallery"><figure><a href="2-3-prognozirovanie/2-3-prognoz-HOLT.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-HOLT.png" alt="2 3 prognoz HOLT"></a><figcaption>2-3-prognoz-HOLT · <a href="2-3-prognozirovanie/2-3-prognoz-HOLT.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-HW.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-HW.png" alt="2 3 prognoz HW"></a><figcaption>2-3-prognoz-HW · <a href="2-3-prognozirovanie/2-3-prognoz-HW.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-LINEAR.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-LINEAR.png" alt="2 3 prognoz LINEAR"></a><figcaption>2-3-prognoz-LINEAR · <a href="2-3-prognozirovanie/2-3-prognoz-LINEAR.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-MA3.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-MA3.png" alt="2 3 prognoz MA3"></a><figcaption>2-3-prognoz-MA3 · <a href="2-3-prognozirovanie/2-3-prognoz-MA3.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-MA4.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-MA4.png" alt="2 3 prognoz MA4"></a><figcaption>2-3-prognoz-MA4 · <a href="2-3-prognozirovanie/2-3-prognoz-MA4.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-MA5.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-MA5.png" alt="2 3 prognoz MA5"></a><figcaption>2-3-prognoz-MA5 · <a href="2-3-prognozirovanie/2-3-prognoz-MA5.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-MA7.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-MA7.png" alt="2 3 prognoz MA7"></a><figcaption>2-3-prognoz-MA7 · <a href="2-3-prognozirovanie/2-3-prognoz-MA7.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-NAIVE.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-NAIVE.png" alt="2 3 prognoz NAIVE"></a><figcaption>2-3-prognoz-NAIVE · <a href="2-3-prognozirovanie/2-3-prognoz-NAIVE.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-SAP.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-SAP.png" alt="2 3 prognoz SAP"></a><figcaption>2-3-prognoz-SAP · <a href="2-3-prognozirovanie/2-3-prognoz-SAP.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-SES.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-SES.png" alt="2 3 prognoz SES"></a><figcaption>2-3-prognoz-SES · <a href="2-3-prognozirovanie/2-3-prognoz-SES.svg">SVG</a></figcaption></figure><figure><a href="2-3-prognozirovanie/2-3-prognoz-WMA3.png"><img loading="lazy" src="2-3-prognozirovanie/2-3-prognoz-WMA3.png" alt="2 3 prognoz WMA3"></a><figcaption>2-3-prognoz-WMA3 · <a href="2-3-prognozirovanie/2-3-prognoz-WMA3.svg">SVG</a></figcaption></figure></div></section><section><h2>2-4-sravnenie-metodov</h2><details><summary>Расчётные выводы и пояснения</summary><pre># 2.4 Сравнение методов и анализ результатов
+
+Все методы проверены на одном показателе и одинаковых датах. Основная сравнительная таблица относится к ежемесячному обновлению истории.
+Полная таблица содержит горизонты 1, 3 и 6 месяцев, а отдельная таблица — прогноз из фиксированной точки на первые 3, первые 6 и весь тестовый отрезок.
+
+## 1. Какой метод дал наименьшую ошибку и почему
+
+На горизонте одного месяца минимальный RMSE получил **MA5**: 9.8515 п.п., MAE=7.5481 п.п., MAPE=43.70%.
+Минимальный MAE у MA4: 7.2749 п.п. Поэтому «лучший метод» зависит и от выбранной метрики.
+Снижение RMSE у MA5 относительно наивного прогноза: 14.89%.
+Близкие ошибки MA(3), MA(4) и MA(5) не дают оснований утверждать статистически значимое превосходство одного окна.
+Вероятное объяснение качества короткого среднего: оно реагирует на текущий уровень риска и одновременно уменьшает влияние отдельного шумного месяца. Это интерпретация результатов, а не доказанная причинность.
+
+| horizon | model | RMSE | MAE |
+| --- | --- | --- | --- |
+| 1 | MA5 | 9.851 | 7.548 |
+| 3 | SES | 11.124 | 9.391 |
+| 6 | SES | 11.326 | 9.062 |
+
+Для целевого горизонта 3–6 месяцев предпочтителен **SES** по среднему MSE двух горизонтов на тесте.
+Плавное обновление уровня уменьшает влияние кратковременных скачков, а плоский прогноз не продолжает случайный локальный тренд.
+
+## 2. Какой метод дал наибольшую ошибку
+
+На горизонте одного месяца наибольший RMSE у HW: 14.5877 п.п.
+Сила годовой сезонности по STL на обучении равна 0.0054, ACF(12)=-0.0862.
+Эти результаты не поддерживают предположение о сильной устойчивой годовой сезонности. Сезонная модель добавляет компоненты, которые могут отражать нерегулярные скачки.
+Глобальный линейный тренд в тестовом периоде в среднем завышает прогноз на 9.8931 п.п. История обучения включает высокие кризисные уровни, которые не повторяются с той же интенсивностью на тесте.
+При прогнозировании всего теста из одной точки суммарно получено 26 отрицательных значений у моделей, указанных в таблице fixed_origin. Они оставлены в расчёте ошибок и отмечены как предметно недопустимые.
+
+## 3. Какие методы учитывают тренд и сезонность
+
+| model | trend | seasonality | limitations |
+| --- | --- | --- | --- |
+| SAP | Постоянный средний прирост | Нет | Сильная зависимость от крайних уровней |
+| MA / WMA | Явного тренда нет; локальная адаптация | Нет | Запаздывание; чувствительность к ширине окна |
+| LINEAR | Глобальный линейный | Нет | Кризисные уровни и смена режима меняют наклон и уровень |
+| SES | Нет; меняющийся уровень | Нет | Реакция зависит от α; многопериодный прогноз плоский |
+| HOLT | Локальный линейный | Нет | Продолжение случайного тренда может давать отрицательные уровни |
+| HW | Локальный линейный | Аддитивная, 12 месяцев | Требует устойчивой сезонности; здесь экспериментальный |
+| NAIVE | Нет | Нет | Повторяет последний уровень без сглаживания |
+
+САП и линейный тренд задают постоянное направление изменения; Хольт обновляет локальный тренд. MA, WMA и SES адаптируют уровень без отдельной трендовой компоненты.
+Сезонность явно учитывает только HW. Использование окна 12 само по себе не равнозначно построению сезонной модели.
+
+## 4. Влияние параметров и характера данных
+
+| model | MAE | RMSE | MAPE |
+| --- | --- | --- | --- |
+| MA5 | 7.548 | 9.851 | 43.702 |
+| MA3 | 7.546 | 9.868 | 41.211 |
+| MA4 | 7.275 | 9.887 | 41.110 |
+| MA7 | 8.187 | 10.401 | 49.244 |
+
+Большое окно усиливает сглаживание и замедляет реакцию. Малое окно быстрее реагирует, но сильнее передаёт случайные скачки в прогноз.
+На внутренней проверке для SES выбран α=0.1. Все значения α от 0.1 до 0.9 сохранены с ошибками в пункте 2.2.
+Параметры выбраны на последних 24 месяцах обучения, куда входит кризисный 2022 год. Поэтому ошибка внутренней проверки выше ошибок спокойной части теста, а её рейтинг не обязан повторяться на тесте.
+До просмотра теста был выбран LINEAR; после проверки он уступил локальным методам. Этот результат показывает ограниченность переноса модели между рыночными режимами.
+Метрики на разных горизонтах рассчитаны на разном числе конечных точек, которое явно указано в таблицах. На каждом отдельном горизонте даты для всех методов одинаковы.
+
+Влияние календаря проверено дополнительно на будних датах с пересчётом доходностей и на годовой календарной шкале sqrt(12 * sum(r²)).
+Параметры в этой проверке фиксированы, а модели получают альтернативные определения целевого ряда. Сравнивать абсолютные RMSE между разными шкалами напрямую нельзя; в графике показано улучшение относительно наивной модели внутри каждой шкалы.
+Неудалённые кризисные наблюдения, дивидендные ценовые разрывы и изменение числа торговых сессий ограничивают интерпретацию показателя как точной календарной годовой волатильности.
+
+## 5. Рекомендация
+
+Для регулярного обновления на один месяц целесообразно рассматривать MA5, а для задачи прогноза на 3–6 месяцев — SES.
+Это выбор по результатам сравнения на тесте: показатели того же теста нельзя считать новой независимой оценкой уже выбранной модели.
+Для дальнейшего практического применения потребовалась бы проверка на новых месяцах. В рамках курсовой фиксируются результаты сравнения и их ограничения.
+Низкий или отрицательный тестовый R² у ряда методов и относительные ошибки MAPE показывают, что прогноз остаётся неточным. Увеличение объёма исходных дневных данных само по себе эту проблему не устраняет.
+
+Показатели SES на целевых горизонтах:
+
+| horizon | n | MAE | RMSE | MAPE | R2 | RMSE_improvement_vs_naive_pct |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | 31 | 9.391 | 11.124 | 66.949 | -0.234 | 9.611 |
+| 6 | 28 | 9.062 | 11.326 | 66.747 | -0.222 | 26.658 |
+
+После пересчёта состояний по всем месяцам прогноз SES:
+
+| target | forecast | change_from_last_pp |
+| --- | --- | --- |
+| 2026-10-01 00:00:00 | 18.151 | 0.961 |
+| 2026-11-01 00:00:00 | 18.151 | 0.961 |
+| 2026-12-01 00:00:00 | 18.151 | 0.961 |
+| 2027-01-01 00:00:00 | 18.151 | 0.961 |
+| 2027-02-01 00:00:00 | 18.151 | 0.961 |
+| 2027-03-01 00:00:00 | 18.151 | 0.961 |
+
+Значения выражены в процентах годовой волатильности при условной шкале 252; изменения — в процентных пунктах.
+Прогноз относится к амплитуде изменения цены акции, не задаёт направления движения цены и не измеряет вероятность банкротства Сбербанка.
+Математические методы сглаживания не моделируют внезапные внешние события, поэтому результаты следует использовать как базовый сценарий с последующим пересмотром по новым данным.
+</pre></details><details><summary>Таблицы и файлы раздела</summary><ul><li><a href="2-4-sravnenie-metodov/2-4-chuvstvitelnost-k-opredeleniyu-pokazatelya.csv">2-4-chuvstvitelnost-k-opredeleniyu-pokazatelya.csv</a></li><li><a href="2-4-sravnenie-metodov/2-4-itogi.json">2-4-itogi.json</a></li><li><a href="2-4-sravnenie-metodov/2-4-luchshie-modeli-po-gorizontam.csv">2-4-luchshie-modeli-po-gorizontam.csv</a></li><li><a href="2-4-sravnenie-metodov/2-4-prognozy-rekomendovannyh-modeley.csv">2-4-prognozy-rekomendovannyh-modeley.csv</a></li><li><a href="2-4-sravnenie-metodov/2-4-sootvetstvie-zadaniyu.csv">2-4-sootvetstvie-zadaniyu.csv</a></li><li><a href="2-4-sravnenie-metodov/2-4-svodnaya-tablica-tochnosti.csv">2-4-svodnaya-tablica-tochnosti.csv</a></li><li><a href="2-4-sravnenie-metodov/2-4-svoystva-metodov.csv">2-4-svoystva-metodov.csv</a></li><li><a href="2-4-sravnenie-metodov/2-4-tochnost-iz-odnoy-tochki.csv">2-4-tochnost-iz-odnoy-tochki.csv</a></li><li><a href="2-4-sravnenie-metodov/2-4-vyvody-i-otvety-na-voprosy.md">2-4-vyvody-i-otvety-na-voprosy.md</a></li></ul></details><div class="gallery"><figure><a href="2-4-sravnenie-metodov/2-4-01-sravnenie-oshibok.png"><img loading="lazy" src="2-4-sravnenie-metodov/2-4-01-sravnenie-oshibok.png" alt="2 4 01 sravnenie oshibok"></a><figcaption>2-4-01-sravnenie-oshibok · <a href="2-4-sravnenie-metodov/2-4-01-sravnenie-oshibok.svg">SVG</a></figcaption></figure><figure><a href="2-4-sravnenie-metodov/2-4-02-oshibka-i-gorizont.png"><img loading="lazy" src="2-4-sravnenie-metodov/2-4-02-oshibka-i-gorizont.png" alt="2 4 02 oshibka i gorizont"></a><figcaption>2-4-02-oshibka-i-gorizont · <a href="2-4-sravnenie-metodov/2-4-02-oshibka-i-gorizont.svg">SVG</a></figcaption></figure><figure><a href="2-4-sravnenie-metodov/2-4-03-fakt-i-prognozy-na-teste.png"><img loading="lazy" src="2-4-sravnenie-metodov/2-4-03-fakt-i-prognozy-na-teste.png" alt="2 4 03 fakt i prognozy na teste"></a><figcaption>2-4-03-fakt-i-prognozy-na-teste · <a href="2-4-sravnenie-metodov/2-4-03-fakt-i-prognozy-na-teste.svg">SVG</a></figcaption></figure><figure><a href="2-4-sravnenie-metodov/2-4-04-oshibki-po-vremeni.png"><img loading="lazy" src="2-4-sravnenie-metodov/2-4-04-oshibki-po-vremeni.png" alt="2 4 04 oshibki po vremeni"></a><figcaption>2-4-04-oshibki-po-vremeni · <a href="2-4-sravnenie-metodov/2-4-04-oshibki-po-vremeni.svg">SVG</a></figcaption></figure><figure><a href="2-4-sravnenie-metodov/2-4-05-itogovye-prognozy.png"><img loading="lazy" src="2-4-sravnenie-metodov/2-4-05-itogovye-prognozy.png" alt="2 4 05 itogovye prognozy"></a><figcaption>2-4-05-itogovye-prognozy · <a href="2-4-sravnenie-metodov/2-4-05-itogovye-prognozy.svg">SVG</a></figcaption></figure><figure><a href="2-4-sravnenie-metodov/2-4-06-ustoychivost-kalendarnoy-shkaly.png"><img loading="lazy" src="2-4-sravnenie-metodov/2-4-06-ustoychivost-kalendarnoy-shkaly.png" alt="2 4 06 ustoychivost kalendarnoy shkaly"></a><figcaption>2-4-06-ustoychivost-kalendarnoy-shkaly · <a href="2-4-sravnenie-metodov/2-4-06-ustoychivost-kalendarnoy-shkaly.svg">SVG</a></figcaption></figure></div></section><footer>Все значения рассчитаны по локальным файлам. Графики, таблицы и выводы обновляются запуском main.py. Источник: ISS Московской биржи. Исходный Word-документ не изменяется.</footer></main></html>
