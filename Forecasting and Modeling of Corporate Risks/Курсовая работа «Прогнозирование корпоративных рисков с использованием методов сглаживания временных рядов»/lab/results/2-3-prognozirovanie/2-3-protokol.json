@@ -1,0 +1,12 @@
+{
+  "selected_on_validation": "LINEAR",
+  "train_months": 132,
+  "test_months": 33,
+  "future_months": 6,
+  "train_q75": 33.0519960404,
+  "train_q90": 42.98544343615001,
+  "last_observed_volatility": 17.1902154089,
+  "test_start": "2024-01-01",
+  "forecast_start": "2026-10-01",
+  "forecast_end": "2027-03-01"
+}
